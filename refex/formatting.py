@@ -71,7 +71,6 @@ import collections
 import functools
 import itertools
 import operator
-import sre_parse
 import string
 import sys
 from typing import (Any, Dict, Iterable, Iterator, Mapping, Optional, Set, Text,
@@ -83,6 +82,11 @@ import colorama
 from refex import match as _match
 from refex import parsed_file
 from refex import substitution
+
+try:
+  from re import _parser as sre_parse
+except ImportError:  # Python <= 3.10
+  import sre_parse
 
 _DEFAULT_STYLES = (
     colorama.Style.BRIGHT + colorama.Fore.YELLOW,
