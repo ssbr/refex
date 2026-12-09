@@ -13,10 +13,6 @@
 # limitations under the License.
 """Tests for refex.python.matchers.lexical_matchers."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from absl.testing import absltest
 
 from refex.python import matcher_test_util

@@ -86,7 +86,7 @@ import itertools
 import reprlib
 import sys
 import tokenize
-from typing import Any, Dict, Hashable, Iterator, Optional, Set, Text, Union
+from typing import Any, Dict, Hashable, Iterator, Optional, Set, Text, TYPE_CHECKING, Union
 import weakref
 
 from absl import logging
@@ -373,12 +373,12 @@ class LexicalMatch(match.Match):
   include_last = attr.ib(type=bool, default=True)
 
   @cached_property.cached_property
-  def string(self):  # pyrefly: ignore[bad-override]
+  def string(self):
     start, end = self.span
     return self._text[start:end]
 
   @cached_property.cached_property
-  def span(self):  # pyrefly: ignore[bad-override]
+  def span(self):
     if self.include_first:
       start = self.first_token.startpos
     else:
@@ -390,11 +390,28 @@ class LexicalMatch(match.Match):
     return start, end
 
 
-@attr.s(frozen=True)
-class LexicalASTMatch(match.ObjectMatch, LexicalMatch):
-  """AST match with adjustable start/end tokens."""
-  # Override for better type checking.
-  matched: ast.AST = None  # pyrefly: ignore[bad-assignment]
+if TYPE_CHECKING:
+
+  class LexicalASTMatch(match.ObjectMatch, LexicalMatch):
+    """AST match with adjustable start/end tokens."""
+
+    matched: ast.AST
+
+    def __init__(
+        self,
+        matched: ast.AST,
+        text: Text,
+        first_token: asttokens.util.Token,
+        last_token: asttokens.util.Token,
+        include_first: bool = True,
+        include_last: bool = True,
+    ) -> None: ...
+
+else:
+
+  @attr.s(frozen=True)
+  class LexicalASTMatch(match.ObjectMatch, LexicalMatch):
+    """AST match with adjustable start/end tokens."""
 
 
 # TODO: describe create_match with overloads for more precise type checking.
@@ -420,7 +437,7 @@ def create_match(
   """
 
   if _is_lexical_match(matched):
-    return LexicalASTMatch(matched, parsed.text, matched.first_token,  # pyrefly: ignore[bad-argument-type]
+    return LexicalASTMatch(matched, parsed.text, matched.first_token,
                            matched.last_token)
   elif isinstance(matched, str):
     return match.StringMatch(string=matched)
@@ -1073,7 +1090,9 @@ class AstNav:
       The parent breadcrumb dict.
     """
     nodes = [self._tree]
-    parents = {_CompareById(self._tree): (None, None, None)}
+    parents: dict[
+        _CompareById, tuple[Any, Optional[_BreadcrumbType], Any]
+    ] = {_CompareById(self._tree): (None, None, None)}
     while nodes:
       node = nodes.pop()
       if isinstance(node, ast.AST):
@@ -1081,12 +1100,12 @@ class AstNav:
           attr_value = getattr(node, attribute, None)
           if attr_value is None:
             continue
-          parents[_CompareById(attr_value)] = (node, _BreadcrumbType.ATTR,  # pyrefly: ignore[unsupported-operation]
+          parents[_CompareById(attr_value)] = (node, _BreadcrumbType.ATTR,
                                                attribute)
           nodes.append(attr_value)
       elif isinstance(node, list):
         for i, subnode in enumerate(node):
-          parents[_CompareById(subnode)] = (node, _BreadcrumbType.ITEM, i)  # pyrefly: ignore[unsupported-operation]
+          parents[_CompareById(subnode)] = (node, _BreadcrumbType.ITEM, i)
           nodes.append(subnode)
       else:
         # A string attribute, something along those lines.

@@ -29,13 +29,8 @@ import ast
 
 def _HasStarArgs(node):
   """Returns True if the callable node has *args or **kwargs."""
-  try:
-    # Python 2.
-    return node.starargs or node.kwargs
-  except AttributeError:
-    # Python 3.
-    return (any(isinstance(arg, ast.Starred) for arg in node.args) or
-            any(kw.arg is None for kw in node.keywords))
+  return (any(isinstance(arg, ast.Starred) for arg in node.args) or
+          any(kw.arg is None for kw in node.keywords))
 
 
 def Eval(s, callables=None, constants=None):

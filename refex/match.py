@@ -55,7 +55,7 @@ This is a useful thing to do:
 """
 
 
-from typing import Any, Tuple
+from typing import Any, Optional, Tuple, TYPE_CHECKING
 
 import attr
 
@@ -68,8 +68,18 @@ class Match:
   .. attribute:: span
   """
 
-  string = None
-  span = None
+  if TYPE_CHECKING:
+
+    @property
+    def string(self) -> Optional[str]:
+      ...
+
+    @property
+    def span(self) -> Optional[Tuple[int, int]]:
+      ...
+  else:
+    string = None
+    span = None
 
 
 @attr.s(frozen=True)
@@ -79,7 +89,7 @@ class StringMatch(Match):
   .. attribute:: string
   .. attribute:: span
   """
-  string = attr.ib(type=str)  # pyrefly: ignore[bad-override]
+  string: str = attr.ib()
 
 
 @attr.s(frozen=True)
@@ -89,7 +99,7 @@ class SpanMatch(StringMatch):
   .. attribute:: string
   .. attribute:: span
   """
-  span = attr.ib(type=Tuple[int, int])  # pyrefly: ignore[bad-override]
+  span: Tuple[int, int] = attr.ib()
 
   @classmethod
   def from_text(cls, text: str, span: Tuple[int, int]) -> "SpanMatch":

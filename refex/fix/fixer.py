@@ -41,7 +41,8 @@ class PythonFixer(metaclass=abc.ABCMeta):
   def example_replacement(self):
     """Returns what replacement is expected for the example fragment."""
 
-  @abc.abstractproperty
+  @property
+  @abc.abstractmethod
   def matcher_with_meta(self):
     """Returns a fully-decorated Matcher which attaches all substitution metadata."""
 

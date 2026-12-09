@@ -21,7 +21,7 @@ $ pipx run tox -e py38
 
 Due to the use of the [absltest](https://abseil.io/docs/python/guides/testing)
 framework, Refex cannot use many test runners. See
-[conftest.py](https://github.com/ssbr/refex/blob/master/refex/conftest.py).
+[conftest.py](https://github.com/ssbr/refex/blob/main/refex/conftest.py).
 
 ## Code Review
 

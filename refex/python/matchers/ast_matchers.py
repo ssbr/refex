@@ -42,12 +42,7 @@ And this will match any ``ast.UnaryOp`` with an ``op`` attribute matching
 #  1) generate code in a genrule rather than generating classes at runtime.
 #  2) Mark non-{expr,stmt} nodes specially since they won't have token spans.
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import ast
-import sys
 
 import attr
 
@@ -108,101 +103,84 @@ def _generate_syntax_matchers_for_type_tree(d, ast_node_type_root):
 
 _generate_syntax_matchers_for_type_tree(globals(), ast.AST)
 
-if sys.version_info < (3, 9):
-  # Slices pre-3.9 don't carry a col_offset, causing them to, in some cases,
-  # be completely incorrect.
-  # In particular, they will be incorrect for slices with no subexpressions,
-  # such as `foo[:]``, and for extended slices, such as `foo[:,i]`.
-  # Rather than keep support around, we disable this, with a workaround
-  # suggested for the very danger inclined.
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True, kw_only=True)
-  class Subscript(Subscript):  # pylint: disable=undefined-variable
-    slice = matcher.submatcher_attrib(default=base_matchers.Anything())
-
-    @slice.validator
-    def _slice_validator(self, attribute, value):
-      del attribute  # unused
-      if isinstance(value, base_matchers.Bind):
-        raise ValueError(
-            'slice=Bind(...) not supported in Python < 3.9. It will fail to '
-            'correctly match e.g. `a[:]` or `a[1,:]`. Upgrade to Python 3.9, or'
-            ' work around this using AllOf(Bind(...)) if that is OK.')
-
-
-# Compatibility classes. e.g. in 3.8, isinstance(ast.Num(3), ast.Num) is false.
+# Compatibility classes. e.g. in 3.8+, isinstance(ast.Num(3), ast.Num) is false.
 # Instead, we replace with hand-written matchers that match an ast.Constant
 # in the same circumstances. Same with any other backwards-incompatible changes.
-if sys.version_info >= (3, 8):
 
-  def _constant_match(
-      context,
-      candidate,
-      value_matcher: matcher.Matcher,
-      value_types: tuple[type[object], ...],
-  ):
-    """Match an ``ast.Constant`` against a matcher and type."""
-    if type(candidate) != ast.Constant:  # pylint: disable=unidiomatic-typecheck
-      return None
-    # note: not isinstance. The only concrete subclass that can occur in a
-    # Constant AST is bool (which subclasses int). And in that case, we actually
-    # don't want to include it -- Num() should not match `True`!.
-    # Instead, all types must be listed out explicitly.
-    if type(candidate.value) not in value_types:
-      return None
-    result = value_matcher.match(context, candidate.value)
-    if result is None:
-      return None
-    return matcher.MatchInfo(
-        matcher.create_match(context.parsed_file, candidate), result.bindings)
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True, kw_only=True)
-  class Num(matcher.Matcher):
-    n = matcher.submatcher_attrib(default=base_matchers.Anything())
+def _constant_match(
+    context,
+    candidate,
+    value_matcher: matcher.Matcher,
+    value_types: tuple[type[object], ...],
+):
+  """Match an ``ast.Constant`` against a matcher and type."""
+  if type(candidate) != ast.Constant:  # pylint: disable=unidiomatic-typecheck
+    return None
+  # note: not isinstance. The only concrete subclass that can occur in a
+  # Constant AST is bool (which subclasses int). And in that case, we actually
+  # don't want to include it -- Num() should not match `True`!.
+  # Instead, all types must be listed out explicitly.
+  if type(candidate.value) not in value_types:
+    return None
+  result = value_matcher.match(context, candidate.value)
+  if result is None:
+    return None
+  return matcher.MatchInfo(
+      matcher.create_match(context.parsed_file, candidate), result.bindings)
 
-    def _match(self, context, candidate):
-      return _constant_match(context, candidate, self.n, (int, float, complex))
 
-    type_filter = frozenset({ast.Constant})
+@matcher.safe_to_eval
+@attr.s(frozen=True, kw_only=True)
+class Num(matcher.Matcher):
+  n = matcher.submatcher_attrib(default=base_matchers.Anything())
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True, kw_only=True)
-  class Bytes(matcher.Matcher):
-    s = matcher.submatcher_attrib(default=base_matchers.Anything())
+  def _match(self, context, candidate):
+    return _constant_match(context, candidate, self.n, (int, float, complex))
 
-    def _match(self, context, candidate):
-      return _constant_match(context, candidate, self.s, (bytes,))
+  type_filter = frozenset({ast.Constant})
 
-    type_filter = frozenset({ast.Constant})
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True, kw_only=True)
-  class Str(matcher.Matcher):
-    s = matcher.submatcher_attrib(default=base_matchers.Anything())
+@matcher.safe_to_eval
+@attr.s(frozen=True, kw_only=True)
+class Bytes(matcher.Matcher):
+  s = matcher.submatcher_attrib(default=base_matchers.Anything())
 
-    def _match(self, context, candidate):
-      return _constant_match(context, candidate, self.s, (str,))
+  def _match(self, context, candidate):
+    return _constant_match(context, candidate, self.s, (bytes,))
 
-    type_filter = frozenset({ast.Constant})
+  type_filter = frozenset({ast.Constant})
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True, kw_only=True)
-  class NameConstant(matcher.Matcher):
-    value = matcher.submatcher_attrib(default=base_matchers.Anything())
 
-    def _match(self, context, candidate):
-      return _constant_match(context, candidate, self.value, (bool, type(None)))
+@matcher.safe_to_eval
+@attr.s(frozen=True, kw_only=True)
+class Str(matcher.Matcher):
+  s = matcher.submatcher_attrib(default=base_matchers.Anything())
 
-    type_filter = frozenset({ast.Constant})
+  def _match(self, context, candidate):
+    return _constant_match(context, candidate, self.s, (str,))
 
-  @matcher.safe_to_eval
-  @attr.s(frozen=True)
-  class Ellipsis(matcher.Matcher):  # pylint: disable=redefined-builtin
+  type_filter = frozenset({ast.Constant})
 
-    def _match(self, context, candidate):
-      return _constant_match(context, candidate, base_matchers.Equals(...),
-                             (type(...),))
 
-    type_filter = frozenset({ast.Constant})
+@matcher.safe_to_eval
+@attr.s(frozen=True, kw_only=True)
+class NameConstant(matcher.Matcher):
+  value = matcher.submatcher_attrib(default=base_matchers.Anything())
+
+  def _match(self, context, candidate):
+    return _constant_match(context, candidate, self.value, (bool, type(None)))
+
+  type_filter = frozenset({ast.Constant})
+
+
+@matcher.safe_to_eval
+@attr.s(frozen=True)
+class Ellipsis(matcher.Matcher):  # pylint: disable=redefined-builtin
+
+  def _match(self, context, candidate):
+    return _constant_match(context, candidate, base_matchers.Equals(...),
+                           (type(...),))
+
+  type_filter = frozenset({ast.Constant})

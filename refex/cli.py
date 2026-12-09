@@ -69,7 +69,7 @@ MetaT = TypeVar('MetaT')
 @attr.s
 class Content(Generic[MetaT]):
   data: str = attr.ib()
-  metadata: MetaT = attr.ib(default=None)  # pyrefly: ignore[bad-assignment]
+  metadata: Optional[MetaT] = attr.ib(default=None)
 
 
 class Codec(abc.ABC):
@@ -91,12 +91,12 @@ class UnicodeCodec(Codec):
   encoding = attr.ib(default='utf-8')
 
   def read(self, f: IO[bytes]) -> Content:
-    with io.TextIOWrapper(f, self.encoding) as f:  # pyrefly: ignore[bad-argument-type]
-      return Content(data=f.read())  # pyrefly: ignore[bad-argument-type]
+    with io.TextIOWrapper(f, self.encoding) as text_f:
+      return Content(data=text_f.read())
 
   def write(self, f: IO[bytes], content: Content) -> None:
-    with io.TextIOWrapper(f, self.encoding) as f:  # pyrefly: ignore[bad-argument-type]
-      f.write(content.data)  # pyrefly: ignore[no-matching-overload]
+    with io.TextIOWrapper(f, self.encoding) as text_f:
+      text_f.write(content.data)
 
 
 @attr.s
@@ -535,8 +535,8 @@ def _parse_templates(parser, sub_parser, templates):
       template = sub_parser(sub)
     except Exception as e:  # Don't want to hardcode which exceptions each template can raise: pylint: disable=broad-except
       parser.error(str(e))  # exits
-
-    templates[name] = template  # pyrefly: ignore[unbound-name]
+    else:
+      templates[name] = template
   return templates
 
 

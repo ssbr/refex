@@ -322,7 +322,6 @@ def labeled_spans(sub: Substitution):
   range_start = None
 
   while starts or ends:
-    pos = None
     to_add = set()
     to_remove = set()
     if starts and ends:
@@ -341,11 +340,11 @@ def labeled_spans(sub: Substitution):
     elif starts:
       raise AssertionError(
           'Internal error: start of span came after it already ended: %s' % sub)
-    elif ends:
+    else:
       pos = ends.pop()
       to_remove |= end_to_labels[pos]
     if range_start is not None:
-      yield LabeledSpan(span=(range_start, pos), labels=current_labels)  # pyrefly: ignore[bad-argument-type]
+      yield LabeledSpan(span=(range_start, pos), labels=current_labels)
     range_start = pos
     current_labels = (current_labels | to_add) - to_remove
 
@@ -367,21 +366,20 @@ def disjoint_substitutions(subs: Iterable[Substitution]) -> List[Substitution]:
   # when it should e.g. keep going and try the one after that.
   # I should just use the exact algorithm at
   # https://en.wikipedia.org/wiki/Maximum_disjoint_set
-  last_start = last_end = last_sub = None
+  last_entry: Optional[Tuple[int, int, Substitution]] = None
   for (start, end), sub in span_subs:
-    if last_sub is not None:
-      if start >= last_end:  # pyrefly: ignore[unsupported-operation]
+    if last_entry is not None:
+      last_start, last_end, last_sub = last_entry
+      if start >= last_end:
         # no collision!
         disjoint_subs.append(last_sub)
       else:
         # they collide, keep the smallest as a heuristic to keep as many as
         # we can.
-        if end - start > last_end - last_start:  # pyrefly: ignore[unsupported-operation]
+        if end - start > last_end - last_start:
           continue
 
-    last_start = start
-    last_end = end
-    last_sub = sub
-  if last_sub is not None:
-    disjoint_subs.append(last_sub)
+    last_entry = (start, end, sub)
+  if last_entry is not None:
+    disjoint_subs.append(last_entry[2])
   return disjoint_subs

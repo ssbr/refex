@@ -82,10 +82,12 @@ class ExceptionTest(absltest.TestCase):
     except ZeroDivisionError:
       excepthook_args = sys.exc_info()
 
+    exc_type, exc_val, exc_tb = excepthook_args
+    assert exc_type is not None and exc_val is not None
     with cli._report_bug_excepthook('BUG_REPORT_URL'):
       hook = sys.excepthook
     with contextlib.redirect_stderr(err):
-      hook(*excepthook_args)  # pyrefly: ignore[bad-argument-type]
+      hook(exc_type, exc_val, exc_tb)
     self.assertRegex(
         err.getvalue(),
         r'Traceback(?:\n|.)*\nZeroDivisionError: Hello world\.\nIs this a bug\?'

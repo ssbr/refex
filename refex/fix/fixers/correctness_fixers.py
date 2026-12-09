@@ -20,11 +20,6 @@
 * ``yaml.load()`` includes security traps.
 """
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-from __future__ import unicode_literals  # for convenience
-
 from refex import formatting
 from refex.fix import fixer
 from refex.python import syntactic_template

@@ -16,11 +16,6 @@
 These are most of all useful as combining fixers for less trivial changes, via
 https://refex.readthedocs.io/en/latest/guide/fixers/merged.html
 """
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-from __future__ import unicode_literals  # for convenience
-
 import string
 import textwrap
 
@@ -240,8 +235,6 @@ _MUTABLE_CONSTANT_FIXERS = (
 _NEGATION_CATEGORY = 'pylint.g-comparison-negation'
 _UNNECESSARY_COMPREHENSION_CATEGORY = 'idioms.uncessary-comprehension'
 
-_Try = getattr(ast_matchers, 'Try', getattr(ast_matchers, 'TryExcept', None))  # type alias; pylint: disable=invalid-name
-
 
 def _in_exception_handler(identifier, on_conflict):
   """Returns a matcher for a node in the nearest ancestor `except` & binds `identifier`.
@@ -254,16 +247,9 @@ def _in_exception_handler(identifier, on_conflict):
   return syntax_matchers.HasFirstAncestor(
       ast_matchers.ExceptHandler(),
       ast_matchers.ExceptHandler(
-          name=base_matchers.AnyOf(
-              # In PY2, the name is a `Name` but in PY3 just a
-              # string.
-              # So rather than capturing and merging the Name
-              # nodes, we capture and merge the actual string
-              # identifier.
-              ast_matchers.Name(
-                  id=base_matchers.Bind(identifier, on_conflict=on_conflict)),
-              base_matchers.Bind(identifier, on_conflict=on_conflict),
-          )))
+          name=base_matchers.Bind(identifier, on_conflict=on_conflict)
+      ),
+  )
 
 
 _LOGGING_FIXERS = (
@@ -328,8 +314,8 @@ _LOGGING_FIXERS = (
             _in_exception_handler(
                 'e', on_conflict=matcher_.BindConflict.MERGE_IDENTICAL),
             syntax_matchers.HasFirstAncestor(
-                _Try(),
-                _Try(
+                ast_matchers.Try(),
+                ast_matchers.Try(
                     # For simplicity, try to match only cases where the try:
                     # block failure can clearly be caused only by the
                     # matched function call. This isn't perfect, since it

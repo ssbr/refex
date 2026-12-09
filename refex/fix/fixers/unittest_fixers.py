@@ -20,11 +20,6 @@
 * Deprecated unittest assertion aliases are replaced with the newer variants.
 """
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-from __future__ import unicode_literals  # for convenience
-
 import string
 
 from refex.fix import fixer
@@ -110,16 +105,6 @@ SIMPLE_PYTHON_FIXERS = [
     # called -- for example, if you're specifically testing your implementation
     # of __ne__, switching to assertEqual would be a bad move.
     # ==, !=
-    assert_message_fixer(
-        'self.assertTrue($lhs == $rhs)',
-        'self.assertEqual($lhs, $rhs)',
-        'assertEqual',
-    ),
-    assert_message_fixer(
-        'self.assertTrue($lhs != $rhs)',
-        'self.assertNotEqual($lhs, $rhs)',
-        'assertNotEqual',
-    ),
     assert_message_fixer(
         'self.assertTrue($lhs == $rhs)',
         'self.assertEqual($lhs, $rhs)',

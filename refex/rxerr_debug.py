@@ -20,8 +20,8 @@ import sys
 import tempfile
 
 import pygments
-from pygments import formatters
-from pygments import lexers
+from pygments.formatters import terminal256
+from pygments.lexers import python as python_lexers
 
 
 def main(argv):
@@ -55,8 +55,8 @@ def main(argv):
     except KeyError:
       pass
     else:
-      lexer = lexers.PythonTracebackLexer()  # pyrefly: ignore[missing-attribute]
-      formatter = formatters.Terminal256Formatter()  # pyrefly: ignore[missing-attribute]
+      lexer = python_lexers.PythonTracebackLexer()
+      formatter = terminal256.Terminal256Formatter()
       print(pygments.highlight(tb, lexer, formatter))
 
 

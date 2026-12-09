@@ -151,7 +151,7 @@ def apply_substitutions(
   all_replacements.sort(key=operator.itemgetter(1))
   rewritten_interior, inner_start, inner_end = concatenate_replacements(
       data, all_replacements)
-  return u''.join([
+  return ''.join([
       data[:inner_start],
       rewritten_interior,
       data[inner_end:],
@@ -557,7 +557,8 @@ class Template(metaclass=abc.ABCMeta):
     """
     pass
 
-  @abc.abstractproperty
+  @property
+  @abc.abstractmethod
   def variables(self):
     """Returns the set of metavariables present in the template."""
     return frozenset()
